@@ -24,7 +24,7 @@ public sealed class HeFengSource : IWeatherSource
         private (double Lat, double Lon) Native => Geo.ToGcj02(City);
         public string Lat => Native.Lat.ToString("0.00", CultureInfo.InvariantCulture);
         public string Lon => Native.Lon.ToString("0.00", CultureInfo.InvariantCulture);
-        public string Lang => Loc.IsEnglish ? "en" : "zh";
+        public string Lang => Loc.IsJapanese ? "ja" : Loc.IsEnglish ? "en" : "zh";
         public string Scope { get; } = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(Host + "\n" + Key)));
         public string Site => $"{Lat},{Lon}|{Lang}";
         // 城市当地日期：跨过当地零点后逐时/逐天窗口整体前移，缓存键带上它，旧响应自动作废（文档专门警告过「跨天」）。

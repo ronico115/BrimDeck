@@ -431,7 +431,7 @@ public sealed partial class SettingsWindow : Window, IKeepsAppFonts
             AutomationProperties.SetName(choice,name); choice.Checked+=(_,_)=> { Change(s=>s.Theme=theme); RebuildTheme(); }; themes.Children.Add(choice);
         }
         // Each language is named in itself. Choosing one rebuilds the window in it, as a theme change does.
-        (string Value, string Name)[] languages = [(Loc.Chinese, "简体中文"), (Loc.English, "English")];
+        (string Value, string Name)[] languages = [(Loc.Chinese, "简体中文"), (Loc.English, "English"), (Loc.Japanese, "日本語")];
         var language = new ComboBox { Width=150,Style=(Style)FindResource("SettingsCombo"),ItemsSource=languages.Select(l=>l.Name).ToList(),
             SelectedIndex=Math.Max(0,Array.FindIndex(languages,l=>l.Value==S.Language)) };
         AutomationProperties.SetName(language,Loc.T("语言", "Language")); AutomationProperties.SetAutomationId(language,"language"); PopupMotion.Attach(language);

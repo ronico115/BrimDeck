@@ -1,0 +1,37 @@
+name: BrimDeck JA portable build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ja]
+
+jobs:
+  build-portable:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore BrimDeck.sln
+
+      - name: Build and test
+        run: |
+          dotnet build BrimDeck.sln -c Release --no-restore
+          dotnet test BrimDeck.sln -c Release --no-build
+
+      - name: Publish release (upstream script)
+        shell: pwsh
+        run: ./scripts/Publish-Release.ps1 -Version 1.4.1
+
+      - name: Upload portable ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: BrimDeck-1.4.1-JA-Portable-x64
+          path: artifacts/releases/BrimDeck-1.4.1-Portable-x64.zip
+          if-no-files-found: error

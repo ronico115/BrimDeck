@@ -187,7 +187,7 @@ public static class WeatherText
     // A local clock time: "16:59" / "4:59 PM".
     public static string Clock(DateTime time) => Loc.IsEnglish ? time.ToString("h:mm tt", CultureInfo.InvariantCulture) : time.ToString("HH:mm", CultureInfo.InvariantCulture);
     // An hour of the hours chart: "17时" / "5 PM".
-    public static string Hour(int hour) => Loc.IsEnglish ? (hour % 12 == 0 ? 12 : hour % 12) + (hour < 12 ? " AM" : " PM") : hour + "时";
+    public static string Hour(int hour) => Loc.IsEnglish ? (hour % 12 == 0 ? 12 : hour % 12) + (hour < 12 ? " AM" : " PM") : Loc.IsJapanese ? hour + "時" : hour + "时";
     public static string Weekday(DayOfWeek day) => Loc.IsEnglish ? CultureInfo.InvariantCulture.DateTimeFormat.GetAbbreviatedDayName(day) : "周" + "日一二三四五六"[(int)day];
 
     // "yyyy-MM-ddTHH:mm" as the sources give local times, or null.

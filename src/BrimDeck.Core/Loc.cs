@@ -7,27 +7,42 @@ namespace BrimDeck.Core;
 // Some Chinese labels also serve as identifiers: quota names that are compared, split at "·" and kept with retained
 // quotas, and player names that route commands and lyrics. They stay Chinese in the data and are translated where they
 // are shown, by Label.
+// Japanese is the third language (this fork): T looks the English text up in LocJa, a dictionary keyed by the
+// English string (with the Chinese as a disambiguator), and falls back to English where no translation is known,
+// so the call sites keep their two strings and only Loc knows about Japanese.
 public static class Loc
 {
-    public const string Chinese = "zh-CN", English = "en-US";
-    public static bool IsEnglish { get; private set; }
-    public static string Language => IsEnglish ? English : Chinese;
+    public const string Chinese = "zh-CN", English = "en-US", Japanese = "ja-JP";
+    private static string _language = Chinese;
+    public static bool IsEnglish => _language == English;
+    public static bool IsJapanese => _language == Japanese;
+    public static string Language => _language;
     public static CultureInfo Culture => CultureInfo.GetCultureInfo(Language);
 
-    public static void Use(string language) => IsEnglish = Normalize(language) == English;
-    public static string Normalize(string? language) => language == Chinese ? Chinese : English;
-    public static string T(string chinese, string english) => IsEnglish ? english : chinese;
-    // An English count with its noun: "1 item", "2 items".
-    public static string Count(long count, string one, string many) => $"{count} {(count == 1 ? one : many)}";
+    public static void Use(string language) => _language = Normalize(language);
+    public static string Normalize(string? language) => language == Chinese ? Chinese : language == Japanese ? Japanese : English;
+    public static string T(string chinese, string english)
+    {
+        if (IsJapanese) return LocJa.Translate(chinese, english);
+        return IsEnglish ? english : chinese;
+    }
+    // An English count with its noun: "1 item", "2 items". Japanese has no plural: the count and the unit word
+    // translated on its own ("5 日"), looked up in LocJa like any other text.
+    public static string Count(long count, string one, string many)
+    {
+        if (IsJapanese) return $"{count}{LocJa.Unit(one, many)}";
+        return $"{count} {(count == 1 ? one : many)}";
+    }
     // Chinese text built around a name that may be Chinese or Latin ("请先在 {name} 中登录"): the spaces kept beside a Latin name are
     // dropped where they fall between two Chinese characters.
     public static string Joined(string chinese) => CjkSpace.Replace(chinese, "");
     private static readonly Regex CjkSpace = new(@"(?<=\p{IsCJKUnifiedIdeographs}) (?=\p{IsCJKUnifiedIdeographs})", RegexOptions.Compiled);
 
     // The Windows display language decides the language of a first start and of "恢复默认". Every Chinese variant,
-    // Traditional included, shows Simplified Chinese; any other language shows English.
+    // Traditional included, shows Simplified Chinese; Japanese shows Japanese; any other language shows English.
     public static string SystemLanguage() => SystemLanguage(CultureInfo.CurrentUICulture);
-    public static string SystemLanguage(CultureInfo culture) => culture.TwoLetterISOLanguageName == "zh" ? Chinese : English;
+    public static string SystemLanguage(CultureInfo culture) =>
+        culture.TwoLetterISOLanguageName == "zh" ? Chinese : culture.TwoLetterISOLanguageName == "ja" ? Japanese : English;
 
     private static readonly Dictionary<string, string> Labels = new(StringComparer.Ordinal)
     {
@@ -50,6 +65,7 @@ public static class Loc
     // labels this table does not know, such as those a custom script returns, are shown as they are.
     public static string Label(string text)
     {
+        if (IsJapanese) return LabelJapanese(text);
         if (!IsEnglish || text.Length == 0) return text;
         if (text.Contains('·')) return string.Join(" · ", text.Split('·').Select(part => Label(part.Trim())));
         if (Labels.TryGetValue(text, out var english)) return english;
@@ -58,6 +74,21 @@ public static class Loc
         if (Regex.Match(text, @"^(\d+) 小时(额度)?$") is { Success: true } hours)
             return hours.Groups[1].Value + "-hour" + (hours.Groups[2].Success ? " limit" : "");
         if (text.EndsWith(" 每周", StringComparison.Ordinal)) return text[..^3] + " weekly";
+        return text;
+    }
+
+    // Label in Japanese: the table above gives the English, and LocJa translates that, so a label needs only
+    // its English entry. The patterns Label builds in English are built in Japanese here instead.
+    private static string LabelJapanese(string text)
+    {
+        if (text.Length == 0) return text;
+        if (text.Contains('·')) return string.Join(" · ", text.Split('·').Select(part => LabelJapanese(part.Trim())));
+        if (Labels.TryGetValue(text, out var english)) return LocJa.Translate(text, english);
+        if (Regex.Match(text, @"^(\d+) 分钟(额度)?$") is { Success: true } minutes)
+            return minutes.Groups[1].Value + "分" + (minutes.Groups[2].Success ? "の上限" : "");
+        if (Regex.Match(text, @"^(\d+) 小时(额度)?$") is { Success: true } hours)
+            return hours.Groups[1].Value + "時間" + (hours.Groups[2].Success ? "の上限" : "");
+        if (text.EndsWith(" 每周", StringComparison.Ordinal)) return text[..^3] + "（毎週）";
         return text;
     }
 }

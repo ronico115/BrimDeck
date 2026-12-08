@@ -79,7 +79,7 @@ public static class WeatherSummary
         var outlook = Outlook(s, now);
         // In Chinese the source's own sentence for the day (Xiaomi Weather's) stands for the rules, after precipitation within two
         // hours as before; the source writes Chinese only, so English keeps the rules.
-        string sourceSentence = Loc.IsEnglish ? "" : (s.Summary ?? "").Trim();
+        string sourceSentence = Loc.IsEnglish || Loc.IsJapanese ? "" : (s.Summary ?? "").Trim();
         bool sourceSaid = false;
         if (outlook is { Any: true } minutes)
         {
